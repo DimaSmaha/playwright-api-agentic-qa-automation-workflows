@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm fixtures/auth.setup.ts fixtures/index.ts api-manager/ApiManager.ts tests/users/users.spec.ts tests/resources/resources.spec.ts)",
+      "Bash(rmdir tests/users tests/resources)"
+    ]
+  }
+}

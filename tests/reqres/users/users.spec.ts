@@ -1,11 +1,11 @@
-import { test, expect } from '../../fixtures/index';
-import { validateSchema } from '../../schemas/ajv';
+import { test, expect } from '../../../fixtures/reqres';
+import { validateSchema } from '../../../schemas/ajv';
 import {
   userListResponseSchema,
   singleUserResponseSchema,
   createdUserSchema,
   updatedUserSchema,
-} from '../../schemas/user.schema';
+} from '../../../schemas/user.schema';
 
 test.describe('Users API', () => {
   test.describe('GET /api/users', () => {
@@ -14,19 +14,14 @@ test.describe('Users API', () => {
       const response = await usersController.getUsers({ page: 1 });
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(200);
-      // 2. Response time
       expect(elapsed, `Response took ${elapsed}ms — exceeded 2000ms`).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(userListResponseSchema, body);
 
-      // 5. Specific field assertions
       expect(body.page).toBe(1);
       expect(body.data.length).toBeGreaterThan(0);
       expect(body.per_page).toBeGreaterThan(0);
@@ -61,19 +56,14 @@ test.describe('Users API', () => {
       const response = await usersController.getUser(2);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(200);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(singleUserResponseSchema, body);
 
-      // 5. Specific field assertions
       expect(body.data.id).toBe(2);
       expect(body.data.email).toContain('@');
       expect(body.data.first_name).toBeTruthy();
@@ -84,16 +74,12 @@ test.describe('Users API', () => {
       const response = await usersController.getUser(999999);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(404);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type — ReqRes returns an empty object {} with content-type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4 & 5. Body must be an empty object (ReqRes 404 pattern)
       expect(body).toEqual({});
     });
   });
@@ -111,19 +97,14 @@ test.describe('Users API', () => {
       const response = await usersController.createUser(payload);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(201);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(createdUserSchema, body);
 
-      // 5. Specific field assertions — echo check
       expect(body.name).toBe(payload.name);
       expect(body.job).toBe(payload.job);
       expect(body.id).toBeTruthy();
@@ -141,19 +122,14 @@ test.describe('Users API', () => {
       const response = await usersController.updateUser(2, payload);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(200);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(updatedUserSchema, body);
 
-      // 5. Specific field assertions
       expect(body.name).toBe(payload.name);
       expect(body.job).toBe(payload.job);
       expect(body.updatedAt).toBeTruthy();
@@ -170,19 +146,14 @@ test.describe('Users API', () => {
       const response = await usersController.patchUser(2, payload);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(200);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(updatedUserSchema, body);
 
-      // 5. Specific field assertion
       expect(body.job).toBe(payload.job);
     });
   });
@@ -193,18 +164,13 @@ test.describe('Users API', () => {
       const response = await usersController.deleteUser(2);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(204);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type — 204 has no body; must not be an HTML error page
       const ct = response.headers()['content-type'] ?? '';
       expect(ct).not.toContain('text/html');
 
-      // 4. No schema — 204 is intentionally body-less
       const body = await response.text();
 
-      // 5. Specific: response body must be empty
       expect(body).toBe('');
     });
   });

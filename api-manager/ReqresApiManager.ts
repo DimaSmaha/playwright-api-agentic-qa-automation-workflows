@@ -2,7 +2,7 @@ import { APIRequestContext } from '@playwright/test';
 import { UsersController } from '../controllers/UsersController';
 import { ResourcesController } from '../controllers/ResourcesController';
 
-export class ApiManager {
+export class ReqresApiManager {
   private readonly _request: APIRequestContext;
   private _users?: UsersController;
   private _resources?: ResourcesController;

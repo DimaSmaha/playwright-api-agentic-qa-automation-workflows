@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { BASE_URL, REQUEST_TIMEOUT, AUTH_STATE_PATH } from './utils/env';
+import { REQUEST_TIMEOUT, BEARER_AUTH_STATE_PATH } from './utils/env';
 
 export default defineConfig({
   testDir: './tests',
@@ -16,17 +16,20 @@ export default defineConfig({
 
   projects: [
     {
-      name: 'setup',
-      testDir: './fixtures',
+      name: 'reqres-tests',
+      testDir: './tests/reqres',
+    },
+    {
+      name: 'bearer-setup',
+      testDir: './fixtures/bearer',
       testMatch: /auth\.setup\.ts/,
     },
     {
-      name: 'api-tests',
-      testDir: './tests',
-      dependencies: ['setup'],
+      name: 'bearer-tests',
+      testDir: './tests/bearer',
+      dependencies: ['bearer-setup'],
       use: {
-        baseURL: BASE_URL,
-        storageState: AUTH_STATE_PATH,
+        storageState: BEARER_AUTH_STATE_PATH,
       },
     },
   ],

@@ -1,9 +1,9 @@
-import { test, expect } from '../../fixtures/index';
-import { validateSchema } from '../../schemas/ajv';
+import { test, expect } from '../../../fixtures/reqres';
+import { validateSchema } from '../../../schemas/ajv';
 import {
   resourceListResponseSchema,
   singleResourceResponseSchema,
-} from '../../schemas/resource.schema';
+} from '../../../schemas/resource.schema';
 
 test.describe('Resources API', () => {
   test.describe('GET /api/unknown', () => {
@@ -12,19 +12,14 @@ test.describe('Resources API', () => {
       const response = await resourcesController.getResources({ page: 1 });
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(200);
-      // 2. Response time
       expect(elapsed, `Response took ${elapsed}ms — exceeded 2000ms`).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(resourceListResponseSchema, body);
 
-      // 5. Specific field assertions
       expect(body.page).toBe(1);
       expect(body.data.length).toBeGreaterThan(0);
       expect(body.total).toBeGreaterThan(0);
@@ -62,19 +57,14 @@ test.describe('Resources API', () => {
       const response = await resourcesController.getResource(2);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(200);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4. Schema validation
       validateSchema(singleResourceResponseSchema, body);
 
-      // 5. Specific field assertions
       expect(body.data.id).toBe(2);
       expect(body.data.color).toMatch(/^#[0-9A-Fa-f]{6}$/);
       expect(body.data.year).toBeGreaterThan(1990);
@@ -85,16 +75,12 @@ test.describe('Resources API', () => {
       const response = await resourcesController.getResource(999999);
       const elapsed = Date.now() - start;
 
-      // 1. Status code
       expect(response.status()).toBe(404);
-      // 2. Response time
       expect(elapsed).toBeLessThan(2000);
-      // 3. Content-Type
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
 
-      // 4 & 5. ReqRes returns an empty object on 404
       expect(body).toEqual({});
     });
   });

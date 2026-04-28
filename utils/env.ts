@@ -18,10 +18,21 @@ function optionalEnv(key: string, fallback: string): string {
   return process.env[key] ?? fallback;
 }
 
-export const BASE_URL = requireEnv('BASE_URL');
-export const USERNAME = requireEnv('USERNAME');
-export const PASSWORD = requireEnv('PASSWORD');
-export const AUTH_ENDPOINT = optionalEnv('AUTH_ENDPOINT', '/api/login');
 export const REQUEST_TIMEOUT = parseInt(optionalEnv('REQUEST_TIMEOUT', '30000'), 10);
+export const BEARER_AUTH_STATE_PATH = path.resolve(process.cwd(), 'storage/bearerAuthState.json');
 
-export const AUTH_STATE_PATH = path.resolve(process.cwd(), 'storage/authState.json');
+export function getReqresConfig() {
+  return {
+    baseUrl: requireEnv('REQRES_BASE_URL'),
+    apiKey: requireEnv('REQRES_API_KEY'),
+  };
+}
+
+export function getBearerConfig() {
+  return {
+    baseUrl: requireEnv('BEARER_BASE_URL'),
+    username: requireEnv('BEARER_USERNAME'),
+    password: requireEnv('BEARER_PASSWORD'),
+    authEndpoint: optionalEnv('BEARER_AUTH_ENDPOINT', '/auth'),
+  };
+}

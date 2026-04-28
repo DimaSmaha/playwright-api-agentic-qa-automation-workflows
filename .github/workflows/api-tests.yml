@@ -10,16 +10,14 @@ on:
   workflow_dispatch:
 
 jobs:
-  api-tests:
-    name: Run Playwright API Tests
+  reqres-tests:
+    name: ReqRes API Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
     env:
-      BASE_URL: ${{ secrets.BASE_URL }}
-      USERNAME: ${{ secrets.TEST_USERNAME }}
-      PASSWORD: ${{ secrets.TEST_PASSWORD }}
-      AUTH_ENDPOINT: /api/login
+      REQRES_BASE_URL: ${{ secrets.REQRES_BASE_URL }}
+      REQRES_API_KEY: ${{ secrets.REQRES_API_KEY }}
       REQUEST_TIMEOUT: '30000'
       CI: 'true'
 
@@ -39,17 +37,57 @@ jobs:
       - name: TypeScript type check
         run: npm run lint
 
-      - name: Run auth setup project
-        run: npx playwright test --project=setup
-
-      - name: Run API test suite
-        run: npx playwright test --project=api-tests
+      - name: Run ReqRes tests
+        run: npx playwright test --project=reqres-tests
 
       - name: Upload Playwright HTML report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
+          name: reqres-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 14
+
+  bearer-tests:
+    name: Bearer Client API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      BEARER_BASE_URL: ${{ secrets.BEARER_BASE_URL }}
+      BEARER_USERNAME: ${{ secrets.BEARER_USERNAME }}
+      BEARER_PASSWORD: ${{ secrets.BEARER_PASSWORD }}
+      BEARER_AUTH_ENDPOINT: ${{ secrets.BEARER_AUTH_ENDPOINT }}
+      REQUEST_TIMEOUT: '30000'
+      CI: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run lint
+
+      - name: Run bearer auth setup
+        run: npx playwright test --project=bearer-setup
+
+      - name: Run bearer API tests
+        run: npx playwright test --project=bearer-tests
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bearer-report-${{ github.run_id }}-${{ github.run_attempt }}
           path: playwright-report/
           retention-days: 14
 
@@ -57,6 +95,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: auth-state-debug-${{ github.run_id }}
-          path: storage/authState.json
+          name: bearer-auth-state-debug-${{ github.run_id }}
+          path: storage/bearerAuthState.json
           retention-days: 3
