@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { REQUEST_TIMEOUT, BEARER_AUTH_STATE_PATH } from './utils/env';
+import { REQUEST_TIMEOUT, BEARER_AUTH_STATE_PATH, PETSTORE_AUTH_STATE_PATH } from './utils/env';
 
 export default defineConfig({
   testDir: './tests',
@@ -30,6 +30,19 @@ export default defineConfig({
       dependencies: ['bearer-setup'],
       use: {
         storageState: BEARER_AUTH_STATE_PATH,
+      },
+    },
+    {
+      name: 'oauth-setup',
+      testDir: './fixtures/oauth',
+      testMatch: /auth\.setup\.ts/,
+    },
+    {
+      name: 'oauth-tests',
+      testDir: './tests/oauth',
+      dependencies: ['oauth-setup'],
+      use: {
+        storageState: PETSTORE_AUTH_STATE_PATH,
       },
     },
   ],

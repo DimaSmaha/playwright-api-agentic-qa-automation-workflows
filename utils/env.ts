@@ -20,6 +20,7 @@ function optionalEnv(key: string, fallback: string): string {
 
 export const REQUEST_TIMEOUT = parseInt(optionalEnv('REQUEST_TIMEOUT', '30000'), 10);
 export const BEARER_AUTH_STATE_PATH = path.resolve(process.cwd(), 'storage/bearerAuthState.json');
+export const PETSTORE_AUTH_STATE_PATH = path.resolve(process.cwd(), 'storage/petstoreAuthState.json');
 
 export function getReqresConfig() {
   return {
@@ -34,5 +35,15 @@ export function getBearerConfig() {
     username: requireEnv('BEARER_USERNAME'),
     password: requireEnv('BEARER_PASSWORD'),
     authEndpoint: optionalEnv('BEARER_AUTH_ENDPOINT', '/auth'),
+  };
+}
+
+export function getPetstoreConfig() {
+  return {
+    baseUrl: requireEnv('PETSTORE_BASE_URL'),
+    tokenEndpoint: optionalEnv('PETSTORE_TOKEN_ENDPOINT', '/oauth/token'),
+    clientId: optionalEnv('PETSTORE_CLIENT_ID', 'petstore-app'),
+    username: requireEnv('PETSTORE_USERNAME'),
+    password: requireEnv('PETSTORE_PASSWORD'),
   };
 }
