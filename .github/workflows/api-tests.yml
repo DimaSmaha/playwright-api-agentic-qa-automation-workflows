@@ -1,0 +1,62 @@
+name: API Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    name: Run Playwright API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      BASE_URL: ${{ secrets.BASE_URL }}
+      USERNAME: ${{ secrets.TEST_USERNAME }}
+      PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      AUTH_ENDPOINT: /api/login
+      REQUEST_TIMEOUT: '30000'
+      CI: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run lint
+
+      - name: Run auth setup project
+        run: npx playwright test --project=setup
+
+      - name: Run API test suite
+        run: npx playwright test --project=api-tests
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload auth state (debug, failure only)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auth-state-debug-${{ github.run_id }}
+          path: storage/authState.json
+          retention-days: 3
