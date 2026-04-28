@@ -1,14 +1,13 @@
-import { APIResponse } from '@playwright/test';
-import { BaseController } from './BaseController';
+import { BaseController, ApiResult } from './BaseController';
 
 export class ResourcesController extends BaseController {
   protected readonly basePath = '/api/unknown';
 
-  async getResources(params?: { page?: number; per_page?: number }): Promise<APIResponse> {
+  async getResources(params?: { page?: number; per_page?: number }): Promise<ApiResult> {
     return this.get('', { params });
   }
 
-  async getResource(id: number | string): Promise<APIResponse> {
+  async getResource(id: number | string): Promise<ApiResult> {
     return this.get(`/${id}`);
   }
 }

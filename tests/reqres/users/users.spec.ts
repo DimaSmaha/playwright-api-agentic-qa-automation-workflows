@@ -1,5 +1,6 @@
 import { test, expect } from '../../../fixtures/reqres';
 import { validateSchema } from '../../../schemas/ajv';
+import { assertResponseTime } from '../../../utils/assertions';
 import {
   userListResponseSchema,
   singleUserResponseSchema,
@@ -10,12 +11,10 @@ import {
 test.describe('Users API', () => {
   test.describe('GET /api/users', () => {
     test('returns a paginated list of users', async ({ usersController }) => {
-      const start = Date.now();
-      const response = await usersController.getUsers({ page: 1 });
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.getUsers({ page: 1 });
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(200);
-      expect(elapsed, `Response took ${elapsed}ms — exceeded 2000ms`).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -29,7 +28,7 @@ test.describe('Users API', () => {
     });
 
     test('returns page 2 with different users than page 1', async ({ usersController }) => {
-      const [r1, r2] = await Promise.all([
+      const [{ response: r1 }, { response: r2 }] = await Promise.all([
         usersController.getUsers({ page: 1 }),
         usersController.getUsers({ page: 2 }),
       ]);
@@ -52,12 +51,10 @@ test.describe('Users API', () => {
 
   test.describe('GET /api/users/:id', () => {
     test('returns a single user by id', async ({ usersController }) => {
-      const start = Date.now();
-      const response = await usersController.getUser(2);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.getUser(2);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(200);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -70,12 +67,10 @@ test.describe('Users API', () => {
     });
 
     test('returns 404 for a non-existent user', async ({ usersController }) => {
-      const start = Date.now();
-      const response = await usersController.getUser(999999);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.getUser(999999);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(404);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -93,12 +88,10 @@ test.describe('Users API', () => {
         job: 'QA Engineer',
       };
 
-      const start = Date.now();
-      const response = await usersController.createUser(payload);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.createUser(payload);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(201);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -118,12 +111,10 @@ test.describe('Users API', () => {
         job: 'Senior QA',
       };
 
-      const start = Date.now();
-      const response = await usersController.updateUser(2, payload);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.updateUser(2, payload);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(200);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -142,12 +133,10 @@ test.describe('Users API', () => {
     }) => {
       const payload = { job: 'Lead QA' };
 
-      const start = Date.now();
-      const response = await usersController.patchUser(2, payload);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.patchUser(2, payload);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(200);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -160,12 +149,10 @@ test.describe('Users API', () => {
 
   test.describe('DELETE /api/users/:id', () => {
     test('deletes a user and returns 204 with no body', async ({ usersController }) => {
-      const start = Date.now();
-      const response = await usersController.deleteUser(2);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await usersController.deleteUser(2);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(204);
-      expect(elapsed).toBeLessThan(2000);
       const ct = response.headers()['content-type'] ?? '';
       expect(ct).not.toContain('text/html');
 

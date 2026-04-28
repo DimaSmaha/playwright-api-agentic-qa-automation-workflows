@@ -1,5 +1,4 @@
-import { APIResponse } from '@playwright/test';
-import { BaseController } from './BaseController';
+import { BaseController, ApiResult } from './BaseController';
 
 export interface CreateUserPayload {
   name: string;
@@ -14,27 +13,27 @@ export interface UpdateUserPayload {
 export class UsersController extends BaseController {
   protected readonly basePath = '/api/users';
 
-  async getUsers(params?: { page?: number; per_page?: number }): Promise<APIResponse> {
+  async getUsers(params?: { page?: number; per_page?: number }): Promise<ApiResult> {
     return this.get('', { params });
   }
 
-  async getUser(id: number | string): Promise<APIResponse> {
+  async getUser(id: number | string): Promise<ApiResult> {
     return this.get(`/${id}`);
   }
 
-  async createUser(payload: CreateUserPayload): Promise<APIResponse> {
+  async createUser(payload: CreateUserPayload): Promise<ApiResult> {
     return this.post('', { data: payload });
   }
 
-  async updateUser(id: number | string, payload: UpdateUserPayload): Promise<APIResponse> {
+  async updateUser(id: number | string, payload: UpdateUserPayload): Promise<ApiResult> {
     return this.put(`/${id}`, { data: payload });
   }
 
-  async patchUser(id: number | string, payload: Partial<UpdateUserPayload>): Promise<APIResponse> {
+  async patchUser(id: number | string, payload: Partial<UpdateUserPayload>): Promise<ApiResult> {
     return this.patch(`/${id}`, { data: payload });
   }
 
-  async deleteUser(id: number | string): Promise<APIResponse> {
+  async deleteUser(id: number | string): Promise<ApiResult> {
     return this.delete(`/${id}`);
   }
 }

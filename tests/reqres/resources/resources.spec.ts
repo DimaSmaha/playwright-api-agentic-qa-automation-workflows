@@ -1,5 +1,6 @@
 import { test, expect } from '../../../fixtures/reqres';
 import { validateSchema } from '../../../schemas/ajv';
+import { assertResponseTime } from '../../../utils/assertions';
 import {
   resourceListResponseSchema,
   singleResourceResponseSchema,
@@ -8,12 +9,10 @@ import {
 test.describe('Resources API', () => {
   test.describe('GET /api/unknown', () => {
     test('returns a paginated list of resources', async ({ resourcesController }) => {
-      const start = Date.now();
-      const response = await resourcesController.getResources({ page: 1 });
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await resourcesController.getResources({ page: 1 });
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(200);
-      expect(elapsed, `Response took ${elapsed}ms — exceeded 2000ms`).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -28,7 +27,7 @@ test.describe('Resources API', () => {
     test('returns page 2 with different resources than page 1', async ({
       resourcesController,
     }) => {
-      const [r1, r2] = await Promise.all([
+      const [{ response: r1 }, { response: r2 }] = await Promise.all([
         resourcesController.getResources({ page: 1 }),
         resourcesController.getResources({ page: 2 }),
       ]);
@@ -53,12 +52,10 @@ test.describe('Resources API', () => {
 
   test.describe('GET /api/unknown/:id', () => {
     test('returns a single resource by id', async ({ resourcesController }) => {
-      const start = Date.now();
-      const response = await resourcesController.getResource(2);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await resourcesController.getResource(2);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(200);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
@@ -71,12 +68,10 @@ test.describe('Resources API', () => {
     });
 
     test('returns 404 for a non-existent resource', async ({ resourcesController }) => {
-      const start = Date.now();
-      const response = await resourcesController.getResource(999999);
-      const elapsed = Date.now() - start;
+      const { response, elapsed } = await resourcesController.getResource(999999);
 
+      assertResponseTime(elapsed);
       expect(response.status()).toBe(404);
-      expect(elapsed).toBeLessThan(2000);
       expect(response.headers()['content-type']).toContain('application/json');
 
       const body = await response.json();
