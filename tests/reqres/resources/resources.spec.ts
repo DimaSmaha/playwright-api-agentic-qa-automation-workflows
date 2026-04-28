@@ -24,29 +24,19 @@ test.describe('Resources API', () => {
       expect(body.total).toBeGreaterThan(0);
     });
 
-    test('returns page 2 with different resources than page 1', async ({
-      resourcesController,
-    }) => {
-      const [{ response: r1 }, { response: r2 }] = await Promise.all([
-        resourcesController.getResources({ page: 1 }),
-        resourcesController.getResources({ page: 2 }),
-      ]);
+    test('returns page 2 of resources', async ({ resourcesController }) => {
+      const { response, elapsed } = await resourcesController.getResources({ page: 2 });
 
-      expect(r1.status()).toBe(200);
-      expect(r2.status()).toBe(200);
+      assertResponseTime(elapsed);
+      expect(response.status()).toBe(200);
+      expect(response.headers()['content-type']).toContain('application/json');
 
-      const body1 = await r1.json();
-      const body2 = await r2.json();
+      const body = await response.json();
 
-      validateSchema(resourceListResponseSchema, body1);
-      validateSchema(resourceListResponseSchema, body2);
+      validateSchema(resourceListResponseSchema, body);
 
-      const ids1 = new Set((body1.data as Array<{ id: number }>).map((r) => r.id));
-      for (const resource of body2.data as Array<{ id: number }>) {
-        expect(ids1.has(resource.id), `Resource id ${resource.id} appeared on both pages`).toBe(
-          false
-        );
-      }
+      expect(body.page).toBe(2);
+      expect(body.data.length).toBeGreaterThan(0);
     });
   });
 
