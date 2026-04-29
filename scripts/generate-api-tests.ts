@@ -438,6 +438,8 @@ function buildTsTypeFromSchema(schema: Record<string, unknown>): string {
       return 'boolean';
     case 'array':
       return 'unknown[]';
+    case 'object':
+      return 'Record<string, unknown>';
     default:
       return 'string';
   }
@@ -494,12 +496,20 @@ function generateFixture(api: ParsedApi, ops: ParsedOperation[], names: NamingCo
   const hasApiKey = Object.values(api.securityDefinitions).some(
     s => s.type === 'apiKey' && s.in === 'header'
   );
+  const hasOAuth = Object.values(api.securityDefinitions).some(
+    s => s.type === 'oauth2'
+  );
 
-  const baseUrl = `\`\${api.schemes[0]}://\${api.host}\``;
   const baseUrlValue = `${api.schemes[0]}://${api.host}`;
+  const apiKeyEnvVar = `${names.titlePrefix.toUpperCase()}_API_KEY`;
 
   const authHeaders = hasApiKey
-    ? `'api_key': process.env['PETSTORE_API_KEY'] ?? 'special-key',\n        `
+    ? `'api_key': process.env['${apiKeyEnvVar}'] ?? '',\n        `
+    : '';
+
+  const oauthComment = hasOAuth
+    ? `  // TODO: inject OAuth Bearer token — read from auth state or call token endpoint\n` +
+      `  //   Authorization: \`Bearer \${token}\`,\n`
     : '';
 
   return (
@@ -515,6 +525,7 @@ function generateFixture(api: ParsedApi, ops: ParsedOperation[], names: NamingCo
     `\n` +
     `export const test = base.extend<${names.fixtureTypeName}>({\n` +
     `  ${names.fixtureContextName}: async ({}, use) => {\n` +
+    oauthComment +
     `    const context = await playwrightRequest.newContext({\n` +
     `      baseURL: '${baseUrlValue}',\n` +
     `      extraHTTPHeaders: {\n` +
