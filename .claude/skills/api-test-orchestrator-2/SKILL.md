@@ -11,7 +11,7 @@ description: >-
 argument-hint: "<schema-path> [tag]"
 ---
 
-# api-test-orchestrator
+# api-test-orchestrator-2
 
 EXPLICIT-INVOCATION ONLY.
 
@@ -23,8 +23,8 @@ Stops on the first critical failure. Reports phase status after each step.
 
 Use for requests like:
 
-- `/api-test-orchestrator openApiSchemas/petstore_schema_store.json store`
-- `/api-test-orchestrator openApiSchemas/my-api.json`
+- `/api-test-orchestrator-2 openApiSchemas/petstore_schema_store.json store`
+- `/api-test-orchestrator-2 openApiSchemas/my-api.json`
 - "run the full test generation pipeline on this schema"
 - "generate everything end-to-end from this OpenAPI spec"
 
@@ -53,8 +53,8 @@ Do **not** use it for:
 `schema-path` is required. If missing, stop immediately and print:
 
 ```
-Usage: /api-test-orchestrator <schema-path> [tag]
-Example: /api-test-orchestrator openApiSchemas/petstore_schema_store.json store
+Usage: /api-test-orchestrator-2 <schema-path> [tag]
+Example: /api-test-orchestrator-2 openApiSchemas/petstore_schema_store.json store
 ```
 
 ### 0.2 Verify schema file and parse JSON
@@ -307,7 +307,7 @@ After all phases complete (or after a halt), print:
 
 ```
 ─────────────────────────────────────────────────────────────────────────────
-api-test-orchestrator — done
+api-test-orchestrator-2 — done
 ─────────────────────────────────────────────────────────────────────────────
 Schema   : <schema-path>
 Title    : <info.title>

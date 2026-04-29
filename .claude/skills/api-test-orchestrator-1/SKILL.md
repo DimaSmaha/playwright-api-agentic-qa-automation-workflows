@@ -33,11 +33,11 @@ Do **not** use it for:
 
 - Running a single phase — use individual skills directly
 - Non-JSON specs (YAML, Postman collections)
-- Generating a separate scenario-driven spec file — use `api-test-orchestrator` instead
+- Generating a separate scenario-driven spec file — use `api-test-orchestrator-2` instead
 
-### Difference from api-test-orchestrator
+### Difference from api-test-orchestrator-2
 
-| | api-test-orchestrator | api-test-orchestrator-1 |
+| | api-test-orchestrator-2 | api-test-orchestrator-1 |
 |---|---|---|
 | Phase 3 | Runs `generate-tests-from-scenarios.ts` → new spec in `tests/<tag>/` | Claude expands the existing scaffold spec in `tests/<titleLower>/<tag>/` |
 | Result | Two separate spec files | One unified spec file |
