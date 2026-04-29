@@ -1,5 +1,5 @@
 ---
-name: api-from-scenario-test-generator
+name: api-test-from-scenario-generator
 description: >-
   Generate comprehensive Playwright API test specs from Markdown requirement
   files in the requirements/ folder using the project's generate-tests-from-scenarios
@@ -10,7 +10,7 @@ description: >-
 argument-hint: "<requirements-path> [tag]"
 ---
 
-# scenario-test-generator
+# api-test-from-scenario-generator
 
 Generate and validate scenario-driven Playwright API test specs from Markdown requirement files.
 
@@ -18,8 +18,8 @@ Generate and validate scenario-driven Playwright API test specs from Markdown re
 
 Use for requests like:
 
-- `/scenario-test-generator requirements/store`
-- `/scenario-test-generator requirements/store/POST_store_order.md`
+- `/api-test-from-scenario-generator requirements/store`
+- `/api-test-from-scenario-generator requirements/store/POST_store_order.md`
 - "generate tests from the requirements folder"
 - "run the scenario generator on requirements/store for the store tag"
 
