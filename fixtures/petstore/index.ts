@@ -7,6 +7,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { getPetstoreConfig, PETSTORE_AUTH_STATE_PATH } from "../../utils/env";
 import { PetstoreApiManager } from "../../api-manager/PetstoreApiManager";
+import { PetstoreStoreController } from "../../controllers/PetstoreStoreController";
 
 interface PetstoreAuthState {
   cookies: unknown[];
@@ -51,6 +52,7 @@ async function getOrFetchPetstoreToken(): Promise<string> {
 type PetstoreFixtures = {
   petstoreContext: APIRequestContext;
   petstoreApiManager: PetstoreApiManager;
+  petstoreStoreController: PetstoreStoreController;
 };
 
 export const test = base.extend<PetstoreFixtures>({
@@ -71,6 +73,10 @@ export const test = base.extend<PetstoreFixtures>({
 
   petstoreApiManager: async ({ petstoreContext }, use) => {
     await use(new PetstoreApiManager(petstoreContext));
+  },
+
+  petstoreStoreController: async ({ petstoreApiManager }, use) => {
+    await use(petstoreApiManager.store);
   },
 });
 

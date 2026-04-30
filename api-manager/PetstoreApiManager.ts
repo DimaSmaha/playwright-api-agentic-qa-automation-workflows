@@ -1,3 +1,4 @@
+import { PetstoreStoreController } from '../controllers/PetstoreStoreController';
 import { APIRequestContext } from "@playwright/test";
 
 export class PetstoreApiManager {
@@ -5,5 +6,12 @@ export class PetstoreApiManager {
 
   constructor(request: APIRequestContext) {
     this._request = request;
+  }
+
+  private _store?: PetstoreStoreController;
+
+  get store(): PetstoreStoreController {
+    this._store ??= new PetstoreStoreController(this._request);
+    return this._store;
   }
 }
