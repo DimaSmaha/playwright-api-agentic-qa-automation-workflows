@@ -47,6 +47,7 @@ interface NamingInfo {
   schemaFilePath: string;   // absolute path for resolution
   schemaImportPath: string; // relative import path for generated code
   specFile: string;
+  breadcrumb: string;
   rel: string;
 }
 
@@ -238,13 +239,22 @@ function resolveSchemaVar(endpoint: ParsedEndpoint, schemaFilePath: string): str
 
 // ─── E. Naming Conventions ────────────────────────────────────────────────────
 
-function deriveNaming(controller: ControllerInfo, tag: string, root: string): NamingInfo {
+function getBreadcrumb(endpointPath: string, tag: string): string {
+  const segments = endpointPath.split('/').filter(Boolean);
+  const afterTag = segments[0]?.toLowerCase() === tag.toLowerCase()
+    ? segments.slice(1) : segments;
+  const nonParam = afterTag.find(s => !s.startsWith('{'));
+  return nonParam ?? tag.toLowerCase();
+}
+
+function deriveNaming(controller: ControllerInfo, tag: string, root: string, breadcrumb: string): NamingInfo {
   const tagPascal = tag.charAt(0).toUpperCase() + tag.slice(1);
   const tagLower  = tag.toLowerCase();
   const titlePrefix = controller.className.replace(new RegExp(`${tagPascal}Controller$`), '') || 'Api';
   const titleLower  = titlePrefix.toLowerCase();
 
-  const specFile  = `tests/${titleLower}/${tagLower}/${tagLower}.spec.ts`;
+  const breadcrumbLower = breadcrumb.toLowerCase();
+  const specFile  = `tests/${titleLower}/${tagLower}/${breadcrumbLower}.spec.ts`;
   const specDepth = specFile.split('/').length - 1;
   const rel       = '../'.repeat(specDepth);
 
@@ -258,6 +268,7 @@ function deriveNaming(controller: ControllerInfo, tag: string, root: string): Na
     schemaFilePath:      path.join(root, `schemas/${titleLower}-${tagLower}.schema.ts`),
     schemaImportPath:   `${rel}schemas/${titleLower}-${tagLower}.schema`,
     specFile,
+    breadcrumb: breadcrumbLower,
     rel,
   };
 }
@@ -441,7 +452,8 @@ function generateSpecFile(blocks: EndpointBlock[], naming: NamingInfo): string {
     lines.push(`import { ${[...schemaVarsNeeded].sort().join(', ')} } from '${naming.schemaImportPath}';`);
   }
   lines.push('');
-  lines.push(`test.describe('${naming.titlePrefix} ${naming.tagPascal} API', () => {`);
+  const breadcrumbPascal = naming.breadcrumb.charAt(0).toUpperCase() + naming.breadcrumb.slice(1);
+  lines.push(`test.describe('${naming.titlePrefix} ${naming.tagPascal} ${breadcrumbPascal} API', () => {`);
 
   for (const block of blocks) {
     const { endpoint, scenarios } = block;
@@ -580,7 +592,8 @@ async function main(): Promise<void> {
       continue;
     }
 
-    const naming = deriveNaming(controller, tag, root);
+    // Use tag as breadcrumb placeholder to get schemaFilePath (tag-level, breadcrumb-independent)
+    const tempNaming = deriveNaming(controller, tag, root, tag);
 
     // Pre-compute the path suffix (strip the leading tag segment already in basePath)
     const stripTag = (ep: ParsedEndpoint): string => {
@@ -589,16 +602,16 @@ async function main(): Promise<void> {
       return rest.length ? '/' + rest.join('/') : '';
     };
 
-    const blocks: EndpointBlock[] = entries.map(({ endpoint, scenarios }) => {
+    const allBlocks: EndpointBlock[] = entries.map(({ endpoint, scenarios }) => {
       const controllerMethod = matchControllerMethod(endpoint, controller);
-      const schemaVar        = resolveSchemaVar(endpoint, naming.schemaFilePath);
+      const schemaVar        = resolveSchemaVar(endpoint, tempNaming.schemaFilePath);
       const fullPath         = controller.basePath + stripTag(endpoint);
       console.log(`[resolve] ${endpoint.method} ${endpoint.path} → method: ${controllerMethod?.name ?? '(not found)'}, schema: ${schemaVar ?? '(none)'}, fullPath: ${fullPath}`);
       return { endpoint, controller, controllerMethod, schemaVar, scenarios, fullPath };
     });
 
     // Sort endpoints: GET collection → POST → GET item → DELETE
-    blocks.sort((a, b) => {
+    allBlocks.sort((a, b) => {
       const ao = ENDPOINT_ORDER.indexOf(a.endpoint.method);
       const bo = ENDPOINT_ORDER.indexOf(b.endpoint.method);
       if (ao !== bo) return ao - bo;
@@ -606,9 +619,21 @@ async function main(): Promise<void> {
       return a.endpoint.path.length - b.endpoint.path.length;
     });
 
-    const specContent = generateSpecFile(blocks, naming);
-    const specPath    = path.join(root, naming.specFile);
-    writeOutput(specPath, specContent, dryRun);
+    // Group by breadcrumb and generate one spec file per breadcrumb
+    const bcGroups = new Map<string, EndpointBlock[]>();
+    for (const block of allBlocks) {
+      const key = getBreadcrumb(block.endpoint.path, tag).toLowerCase();
+      const existing = bcGroups.get(key) ?? [];
+      existing.push(block);
+      bcGroups.set(key, existing);
+    }
+
+    for (const [breadcrumb, bcBlocks] of bcGroups) {
+      const naming = deriveNaming(controller, tag, root, breadcrumb);
+      console.log(`[generate] ${naming.specFile} (${bcBlocks.length} endpoint(s))`);
+      const specContent = generateSpecFile(bcBlocks, naming);
+      writeOutput(path.join(root, naming.specFile), specContent, dryRun);
+    }
   }
 
   console.log('\n[generate] Done.');

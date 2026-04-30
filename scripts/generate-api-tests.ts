@@ -110,6 +110,7 @@ interface NamingConventions {
   apiManagerClass: string;
   apiManagerFile: string;
   specFile: string;
+  breadcrumb: string;
   fixtureContextName: string;
   fixtureManagerName: string;
   fixtureControllerName: string;
@@ -275,7 +276,7 @@ function toCamel(s: string): string {
   return s.charAt(0).toLowerCase() + s.slice(1);
 }
 
-function deriveNaming(tag: string, apiTitle: string, root: string): NamingConventions {
+function deriveNaming(tag: string, apiTitle: string, root: string, breadcrumb: string): NamingConventions {
   const titlePrefix = apiTitle
     .replace(/\bswagger\b\s*/gi, '')
     .replace(/\s+/g, '')
@@ -288,7 +289,8 @@ function deriveNaming(tag: string, apiTitle: string, root: string): NamingConven
   const controllerClass = `${titlePrefix}${tagPascal}Controller`;
   const apiManagerClass = `${titlePrefix}ApiManager`;
 
-  const specFile = `tests/${titleLower}/${tagLower}/${tagLower}.spec.ts`;
+  const breadcrumbLower = breadcrumb.toLowerCase();
+  const specFile = `tests/${titleLower}/${tagLower}/${breadcrumbLower}.spec.ts`;
   const specDepth = specFile.split('/').length - 1;
 
   return {
@@ -302,12 +304,32 @@ function deriveNaming(tag: string, apiTitle: string, root: string): NamingConven
     apiManagerClass,
     apiManagerFile: `api-manager/${apiManagerClass}.ts`,
     specFile,
+    breadcrumb: breadcrumbLower,
     fixtureContextName: `${titleLower}Context`,
     fixtureManagerName: `${titleLower}ApiManager`,
     fixtureControllerName: `${titleLower}${tagPascal}Controller`,
     fixtureTypeName: `${titlePrefix}Fixtures`,
     specDepth,
   };
+}
+
+function getBreadcrumb(opPath: string, tag: string): string {
+  const segments = opPath.split('/').filter(Boolean);
+  const afterTag = segments[0]?.toLowerCase() === tag.toLowerCase()
+    ? segments.slice(1) : segments;
+  const nonParam = afterTag.find(s => !s.startsWith('{'));
+  return nonParam ?? tag.toLowerCase();
+}
+
+function groupOpsByBreadcrumb(ops: ParsedOperation[], tag: string): Map<string, ParsedOperation[]> {
+  const groups = new Map<string, ParsedOperation[]>();
+  for (const op of ops) {
+    const key = getBreadcrumb(op.path, tag).toLowerCase();
+    const existing = groups.get(key) ?? [];
+    existing.push(op);
+    groups.set(key, existing);
+  }
+  return groups;
 }
 
 function commonPathPrefix(paths: string[]): string {
@@ -685,13 +707,14 @@ function generateSpecFile(api: ParsedApi, ops: ParsedOperation[], names: NamingC
     ? `import { ${schemaImportList} } from '${rel}schemas/${names.titlePrefix.toLowerCase()}-${names.tagPascal.toLowerCase()}.schema';\n`
     : '';
 
+  const breadcrumbPascal = toPascal(names.breadcrumb);
   return (
     `import { test, expect } from '${rel}fixtures/${names.titlePrefix.toLowerCase()}';\n` +
     `import { validateSchema } from '${rel}schemas/ajv';\n` +
     `import { assertResponseTime } from '${rel}utils/assertions';\n` +
     schemaImportLine +
     `\n` +
-    `test.describe('${names.titlePrefix} ${names.tagPascal} API', () => {\n` +
+    `test.describe('${names.titlePrefix} ${names.tagPascal} ${breadcrumbPascal} API', () => {\n` +
     describeBodies.join('\n\n') + '\n' +
     `});\n`
   );
@@ -786,33 +809,37 @@ async function main(): Promise<void> {
 
   for (const tag of tags) {
     const ops = api.operations.filter(o => o.tag === tag);
-    const names = deriveNaming(tag, api.title, root);
+    const namesForTag = deriveNaming(tag, api.title, root, tag);
 
     console.log(`\n[generate] Generating files for tag: ${tag}`);
 
     // Controller
-    const controllerContent = generateController(api, ops, names);
-    writeOutput(path.join(root, names.controllerFile), controllerContent, dryRun);
+    const controllerContent = generateController(api, ops, namesForTag);
+    writeOutput(path.join(root, namesForTag.controllerFile), controllerContent, dryRun);
 
     // Schema file
     const schemaContent = generateSchemaFile(api, ops);
-    writeOutput(path.join(root, names.schemaFile), schemaContent, dryRun);
+    writeOutput(path.join(root, namesForTag.schemaFile), schemaContent, dryRun);
 
     // Fixture
-    const fixtureContent = generateFixture(api, ops, names);
-    writeOutput(path.join(root, names.fixtureFile), fixtureContent, dryRun);
+    const fixtureContent = generateFixture(api, ops, namesForTag);
+    writeOutput(path.join(root, namesForTag.fixtureFile), fixtureContent, dryRun);
 
     // API Manager (merge if exists)
-    const managerPath = path.join(root, names.apiManagerFile);
+    const managerPath = path.join(root, namesForTag.apiManagerFile);
     const existingManager = fs.existsSync(managerPath)
       ? fs.readFileSync(managerPath, 'utf-8')
       : undefined;
-    const managerContent = generateApiManager(names, existingManager);
+    const managerContent = generateApiManager(namesForTag, existingManager);
     writeOutput(managerPath, managerContent, dryRun);
 
-    // Spec file
-    const specContent = generateSpecFile(api, ops, names);
-    writeOutput(path.join(root, names.specFile), specContent, dryRun);
+    // Spec files — one per breadcrumb
+    for (const [breadcrumb, bcOps] of groupOpsByBreadcrumb(ops, tag)) {
+      const namesForSpec = deriveNaming(tag, api.title, root, breadcrumb);
+      console.log(`[generate]   Spec: ${namesForSpec.specFile} (${bcOps.length} op(s))`);
+      const specContent = generateSpecFile(api, bcOps, namesForSpec);
+      writeOutput(path.join(root, namesForSpec.specFile), specContent, dryRun);
+    }
   }
 
   console.log('\n[generate] Done.');
