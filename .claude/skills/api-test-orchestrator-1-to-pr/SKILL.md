@@ -30,9 +30,12 @@ Decisions that would otherwise require user input are resolved as follows:
 | `work-item-id` not supplied | synthesize from schema title + tag |
 | Branch already exists | stop with FAILED — do not ask, do not force-push |
 | Handcrafted fixture detected | skip overwrite, log warning, continue |
+| Handcrafted scenario doc detected (`<!-- handcrafted -->`) | skip overwrite, log warning, continue |
 | Per-endpoint scenario failure | log as WARN, continue to next endpoint |
 | TypeScript errors after 3 fix rounds | mark phase WARN, continue to next phase |
 | PR already exists for branch | return existing PR URL, mark Phase 5 SUCCESS |
+
+**Sub-skill override:** When any sub-skill (`api-test-orchestrator-1`, `gf-ship`, or their dependencies) would otherwise pause to ask the user, apply the resolution in this table instead and continue without prompting.
 
 ## When this skill fits
 
