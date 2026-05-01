@@ -7,6 +7,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { getPetstoreConfig, PETSTORE_AUTH_STATE_PATH } from "../../utils/env";
 import { PetstoreApiManager } from "../../api-manager/PetstoreApiManager";
+import { PetstorePetController } from "../../controllers/PetstorePetController";
 import { PetstoreStoreController } from "../../controllers/PetstoreStoreController";
 import { PetstoreUserController } from "../../controllers/PetstoreUserController";
 
@@ -53,6 +54,7 @@ async function getOrFetchPetstoreToken(): Promise<string> {
 type PetstoreFixtures = {
   petstoreContext: APIRequestContext;
   petstoreApiManager: PetstoreApiManager;
+  petstorePetController: PetstorePetController;
   petstoreStoreController: PetstoreStoreController;
   petstoreUserController: PetstoreUserController;
 };
@@ -77,12 +79,16 @@ export const test = base.extend<PetstoreFixtures>({
     await use(new PetstoreApiManager(petstoreContext));
   },
 
-  petstoreStoreController: async ({ petstoreApiManager }, use) => {
-    await use(petstoreApiManager.store);
+  petstorePetController: async ({ petstoreContext }, use) => {
+    await use(new PetstorePetController(petstoreContext));
   },
 
-  petstoreUserController: async ({ petstoreApiManager }, use) => {
-    await use(petstoreApiManager.user);
+  petstoreStoreController: async ({ petstoreContext }, use) => {
+    await use(new PetstoreStoreController(petstoreContext));
+  },
+
+  petstoreUserController: async ({ petstoreContext }, use) => {
+    await use(new PetstoreUserController(petstoreContext));
   },
 });
 

@@ -1,3 +1,4 @@
+import { PetstorePetController } from '../controllers/PetstorePetController';
 import { PetstoreUserController } from '../controllers/PetstoreUserController';
 import { PetstoreStoreController } from '../controllers/PetstoreStoreController';
 import { APIRequestContext } from "@playwright/test";
@@ -21,5 +22,12 @@ export class PetstoreApiManager {
   get user(): PetstoreUserController {
     this._user ??= new PetstoreUserController(this._request);
     return this._user;
+  }
+
+  private _pet?: PetstorePetController;
+
+  get pet(): PetstorePetController {
+    this._pet ??= new PetstorePetController(this._request);
+    return this._pet;
   }
 }
